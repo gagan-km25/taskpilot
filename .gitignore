@@ -14,6 +14,9 @@ build/
 .DS_Store
 Thumbs.db
 
+# Local dev screenshots
+.shots/
+
 # Go
 *.exe
 *.test
