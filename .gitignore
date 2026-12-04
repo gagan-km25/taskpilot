@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment / secrets
+.env
+.env.*
+
+# Logs and OS artifacts
+*.log
+.DS_Store
+Thumbs.db
+
+# Go
+*.exe
+*.test
