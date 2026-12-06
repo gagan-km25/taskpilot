@@ -4,6 +4,8 @@ export type Priority = 'low' | 'medium' | 'high'
 export interface Task {
   id: number
   title: string
+  /** Optional free-text details; empty string when absent. */
+  description: string
   priority: Priority
   status: Status
   due_date: string | null
@@ -21,6 +23,7 @@ export interface Stats {
 /** Partial update payload — absent fields keep their stored value. */
 export interface TaskInput {
   title?: string
+  description?: string
   priority?: Priority
   status?: Status
   /** YYYY-MM-DD, or empty string to clear the date. */

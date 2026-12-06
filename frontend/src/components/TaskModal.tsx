@@ -15,6 +15,7 @@ interface Props {
 
 export default function TaskModal({ task, onClose, onSubmit }: Props) {
   const [title, setTitle] = useState(task?.title ?? '')
+  const [description, setDescription] = useState(task?.description ?? '')
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium')
   const [status, setStatus] = useState<Status>(task?.status ?? 'todo')
   const [dueDate, setDueDate] = useState(task?.due_date ?? '')
@@ -56,7 +57,13 @@ export default function TaskModal({ task, onClose, onSubmit }: Props) {
     setSubmitting(true)
     setFormError(null)
     try {
-      await onSubmit({ title: trimmed, priority, status, due_date: dueDate })
+      await onSubmit({
+        title: trimmed,
+        description: description.trim(),
+        priority,
+        status,
+        due_date: dueDate,
+      })
     } catch (err) {
       setFormError(errorMessage(err))
       setSubmitting(false)
@@ -108,6 +115,18 @@ export default function TaskModal({ task, onClose, onSubmit }: Props) {
                   {titleError}
                 </span>
               )}
+            </div>
+
+            <div className="field">
+              <label htmlFor="task-description">Description (optional)</label>
+              <textarea
+                id="task-description"
+                className="input textarea"
+                value={description}
+                rows={3}
+                placeholder="Add details, links, or context…"
+                onChange={e => setDescription(e.target.value)}
+              />
             </div>
 
             <div className="field-row">

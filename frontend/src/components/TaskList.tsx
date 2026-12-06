@@ -38,6 +38,9 @@ export default function TaskList({ tasks, togglingId, onToggle, onEdit, onDelete
 
             <div className="task-main">
               <span className="task-title">{task.title}</span>
+              {task.description && (
+                <span className="task-description">{task.description}</span>
+              )}
               <div className="task-meta">
                 <span className={`badge ${STATUS_META[task.status].badgeClass}`}>
                   {STATUS_META[task.status].label}

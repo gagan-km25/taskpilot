@@ -31,34 +31,38 @@ var (
 
 // Task is a single row of the tasks table, serialized directly as JSON.
 // DueDate is "YYYY-MM-DD" or null when the task has no due date.
+// Description is optional; absent means the empty string.
 type Task struct {
-	ID        int64     `json:"id"`
-	Title     string    `json:"title"`
-	Priority  string    `json:"priority"`
-	Status    string    `json:"status"`
-	DueDate   *string   `json:"due_date"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID          int64     `json:"id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	Priority    string    `json:"priority"`
+	Status      string    `json:"status"`
+	DueDate     *string   `json:"due_date"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 // TaskInput is the create/update request payload. JSON null and absent fields
 // both unmarshal to nil; on create nil fields fall back to defaults, on update
 // they leave the stored value unchanged. An explicit "" due_date clears it.
 type TaskInput struct {
-	Title    *string `json:"title"`
-	Priority *string `json:"priority"`
-	Status   *string `json:"status"`
-	DueDate  *string `json:"due_date"`
+	Title       *string `json:"title"`
+	Description *string `json:"description"`
+	Priority    *string `json:"priority"`
+	Status      *string `json:"status"`
+	DueDate     *string `json:"due_date"`
 }
 
 // Patch is the validated set of column assignments to write. On create every
 // field is populated (defaults applied); on update only provided fields are.
 // DueDate nil means "write NULL"; on update an untouched field is nil.
 type Patch struct {
-	Title    *string
-	Priority *string
-	Status   *string
-	DueDate  *string
+	Title       *string
+	Description *string
+	Priority    *string
+	Status      *string
+	DueDate     *string
 }
 
 // ValidationError describes one invalid request field.
@@ -92,6 +96,12 @@ func (in *TaskInput) ValidateForCreate() (*Patch, *ValidationErrors) {
 
 	title := validateTitle(in.Title, v)
 
+	// Description is optional free text; provided values are trimmed.
+	description := ""
+	if in.Description != nil {
+		description = strings.TrimSpace(*in.Description)
+	}
+
 	priority := PriorityMedium
 	if in.Priority != nil {
 		priority = validateEnum("priority", in.Priority, ValidPriorities, "low, medium, high", v)
@@ -111,6 +121,7 @@ func (in *TaskInput) ValidateForCreate() (*Patch, *ValidationErrors) {
 		return nil, v
 	}
 	p.Title = &title
+	p.Description = &description
 	p.Priority = &priority
 	p.Status = &status
 	p.DueDate = dueDate
@@ -127,6 +138,11 @@ func (in *TaskInput) ValidateForUpdate() (*Patch, *ValidationErrors) {
 		if title := validateTitle(in.Title, v); len(v.Errors) == 0 {
 			p.Title = &title
 		}
+	}
+	if in.Description != nil {
+		// Omitted keeps the stored value; provided replaces it (trimmed).
+		description := strings.TrimSpace(*in.Description)
+		p.Description = &description
 	}
 	if in.Priority != nil {
 		if priority := validateEnum("priority", in.Priority, ValidPriorities, "low, medium, high", v); len(v.Errors) == 0 {

@@ -23,26 +23,30 @@ var ErrNotFound = errors.New("task not found")
 type Store struct{ db *sql.DB }
 
 // schemaStatements are executed on startup, in order. CREATE ... IF NOT EXISTS
-// makes repeated starts safe against an already-migrated database.
+// makes repeated starts safe against an already-migrated database; the ALTER
+// migrates the description column into existing PostgreSQL volumes without
+// touching their rows.
 var schemaStatements = []string{
 	`CREATE TABLE IF NOT EXISTS tasks (
-		id         BIGSERIAL PRIMARY KEY,
-		title      VARCHAR(100) NOT NULL,
-		priority   VARCHAR(6)  NOT NULL DEFAULT 'medium',
-		status     VARCHAR(11) NOT NULL DEFAULT 'todo',
-		due_date   DATE,
-		created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-		updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+		id          BIGSERIAL PRIMARY KEY,
+		title       VARCHAR(100) NOT NULL,
+		description TEXT        NOT NULL DEFAULT '',
+		priority    VARCHAR(6)  NOT NULL DEFAULT 'medium',
+		status      VARCHAR(11) NOT NULL DEFAULT 'todo',
+		due_date    DATE,
+		created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+		updated_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
 		CONSTRAINT tasks_priority_check CHECK (priority IN ('low', 'medium', 'high')),
 		CONSTRAINT tasks_status_check   CHECK (status   IN ('todo', 'in_progress', 'done'))
 	)`,
+	`ALTER TABLE tasks ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''`,
 	`CREATE INDEX IF NOT EXISTS tasks_status_idx      ON tasks (status)`,
 	`CREATE INDEX IF NOT EXISTS tasks_priority_idx    ON tasks (priority)`,
 	`CREATE INDEX IF NOT EXISTS tasks_created_at_idx  ON tasks (created_at DESC, id DESC)`,
 	`CREATE INDEX IF NOT EXISTS tasks_title_lower_idx ON tasks (lower(title))`,
 }
 
-const taskColumns = `id, title, priority, status, due_date::text, created_at, updated_at`
+const taskColumns = `id, title, description, priority, status, due_date::text, created_at, updated_at`
 
 // Open connects to PostgreSQL, retrying until the database is reachable so
 // the backend can start alongside a still-initializing postgres container.
@@ -161,10 +165,10 @@ func (s *Store) GetTask(ctx context.Context, id int64) (models.Task, error) {
 // CreateTask inserts a fully-validated patch and returns the stored task.
 func (s *Store) CreateTask(ctx context.Context, p models.Patch) (models.Task, error) {
 	row := s.db.QueryRowContext(ctx,
-		`INSERT INTO tasks (title, priority, status, due_date)
-		 VALUES ($1, $2, $3, $4)
+		`INSERT INTO tasks (title, description, priority, status, due_date)
+		 VALUES ($1, $2, $3, $4, $5)
 		 RETURNING `+taskColumns,
-		*p.Title, *p.Priority, *p.Status, p.DueDate)
+		*p.Title, *p.Description, *p.Priority, *p.Status, p.DueDate)
 	t, err := scanTask(row)
 	if err != nil {
 		return models.Task{}, fmt.Errorf("create task: %w", err)
@@ -180,6 +184,10 @@ func (s *Store) UpdateTask(ctx context.Context, id int64, p models.Patch) (model
 	if p.Title != nil {
 		args = append(args, *p.Title)
 		sets = append(sets, fmt.Sprintf("title = $%d", len(args)))
+	}
+	if p.Description != nil {
+		args = append(args, *p.Description)
+		sets = append(sets, fmt.Sprintf("description = $%d", len(args)))
 	}
 	if p.Priority != nil {
 		args = append(args, *p.Priority)
@@ -255,7 +263,7 @@ func (s *Store) GetStats(ctx context.Context) (Stats, error) {
 func scanTask(row interface{ Scan(dest ...any) error }) (models.Task, error) {
 	var t models.Task
 	var due sql.NullString
-	if err := row.Scan(&t.ID, &t.Title, &t.Priority, &t.Status, &due, &t.CreatedAt, &t.UpdatedAt); err != nil {
+	if err := row.Scan(&t.ID, &t.Title, &t.Description, &t.Priority, &t.Status, &due, &t.CreatedAt, &t.UpdatedAt); err != nil {
 		return models.Task{}, err
 	}
 	if due.Valid {

@@ -454,6 +454,10 @@ body {
   text-decoration: line-through;
 }
 
+.task-row.is-done .task-description {
+  opacity: 0.8;
+}
+
 .task-row.is-done .badge {
   opacity: 0.55;
 }
@@ -501,6 +505,15 @@ body {
 
 .task-title {
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.task-description {
+  display: block;
+  margin-top: 2px;
+  font-size: 13.5px;
+  color: var(--text-2);
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
@@ -804,6 +817,13 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 74px;
+  font-family: inherit;
+  line-height: 1.45;
 }
 
 .field-error {
