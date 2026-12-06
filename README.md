@@ -14,7 +14,7 @@ Requirements: [Docker](https://docs.docker.com/get-docker/) with the Compose
 plugin (Docker Desktop includes both).
 
 ```bash
-git clone <this-repository> taskpilot
+git clone https://github.com/gagan-km25/taskpilot.git taskpilot
 cd taskpilot
 docker compose up --build -d
 ```
@@ -61,6 +61,7 @@ Request body (JSON):
 ```json
 {
   "title": "Buy groceries",
+  "description": "Milk, eggs, and the good bread from the bakery",
   "priority": "medium",
   "status": "todo",
   "due_date": "2026-12-10"
@@ -70,14 +71,19 @@ Request body (JSON):
 | Field | Rules |
 | --- | --- |
 | `title` | **Required**, trimmed, at most **100 characters** |
+| `description` | Optional free-text details, trimmed; empty string when omitted |
 | `priority` | Optional: `low` \| `medium` \| `high` (default `medium`) |
 | `status` | Optional: `todo` \| `in_progress` \| `done` (default `todo`) |
 | `due_date` | Optional, format `YYYY-MM-DD`, must be a real calendar date |
 
+Every response (create, get, list, update) includes `description` as a
+string — empty when the task has none.
+
 | Status | Meaning |
 | --- | --- |
 | `201 Created` | Task stored; the created task (with `id`, timestamps) is returned |
-| `400 Bad Request` | Validation failed (missing/blank/overlong title, invalid priority/status/date, or malformed JSON); body is `{"error": "..."}` |
+| `400 Bad Request` | Validation failed (missing/blank/overlong title, invalid priority/status/date, non-string `description`, or malformed JSON); body is `{"error": "..."}` |
+| `500 Internal Server Error` | Unexpected server or database failure; body is `{"error": "..."}` |
 
 ### `GET /api/tasks` — list tasks
 
@@ -95,6 +101,7 @@ Tasks are always returned **newest first** (`created_at DESC, id DESC`).
 | --- | --- |
 | `200 OK` | JSON array of tasks (possibly empty) |
 | `400 Bad Request` | Unknown `status` or `priority` filter value |
+| `500 Internal Server Error` | Unexpected server or database failure |
 
 ### `GET /api/tasks/{id}` — fetch one task
 
@@ -103,18 +110,22 @@ Tasks are always returned **newest first** (`created_at DESC, id DESC`).
 | `200 OK` | The task |
 | `400 Bad Request` | `{id}` is not a positive integer |
 | `404 Not Found` | No task with that `{id}` |
+| `500 Internal Server Error` | Unexpected server or database failure |
 
 ### `PUT /api/tasks/{id}` — update a task
 
 Partial updates: send only the fields you want to change (same rules as
-create). Omitted fields keep their stored values; sending `""` for `due_date`
-clears it.
+create). Omitted fields keep their stored values — including `description` —
+so `{"status": "done"}` marks a task done without touching its text; sending
+`""` for `due_date` clears it, and sending `""` for `description` empties the
+description.
 
 | Status | Meaning |
 | --- | --- |
 | `200 OK` | Updated task returned |
 | `400 Bad Request` | Invalid `{id}` or a provided field fails validation |
 | `404 Not Found` | No task with that `{id}` |
+| `500 Internal Server Error` | Unexpected server or database failure |
 
 ### `DELETE /api/tasks/{id}` — delete a task
 
@@ -123,6 +134,7 @@ clears it.
 | `204 No Content` | Deleted (empty response body) |
 | `400 Bad Request` | Invalid `{id}` |
 | `404 Not Found` | No task with that `{id}` |
+| `500 Internal Server Error` | Unexpected server or database failure |
 
 ### `GET /api/stats` — task counters
 
@@ -131,6 +143,7 @@ Aggregated by SQL in a single query.
 | Status | Meaning |
 | --- | --- |
 | `200 OK` | `{"total": n, "todo": n, "in_progress": n, "done": n}` |
+| `500 Internal Server Error` | Unexpected server or database failure |
 
 ### Error format
 
@@ -141,9 +154,9 @@ Every failure returns JSON: `{"error": "<human-readable message>"}`.
 ```bash
 BASE=http://localhost:3000/api
 
-# Create
+# Create (with an optional description)
 curl -s -X POST "$BASE/tasks" -H "Content-Type: application/json" \
-  -d '{"title":"Buy groceries","due_date":"2026-12-10"}'
+  -d '{"title":"Buy groceries","description":"Milk, eggs, bread","due_date":"2026-12-10"}'
 
 # List (newest first)
 curl -s "$BASE/tasks"
@@ -155,9 +168,14 @@ curl -s "$BASE/tasks?q=groc"        # case-insensitive
 # Stats
 curl -s "$BASE/stats"
 
-# Update (partial: only the status changes)
+# Update (partial: only the status changes — description and other
+# omitted fields keep their stored values)
 curl -s -X PUT "$BASE/tasks/1" -H "Content-Type: application/json" \
   -d '{"status":"done"}'
+
+# Update just the description
+curl -s -X PUT "$BASE/tasks/1" -H "Content-Type: application/json" \
+  -d '{"description":"Also get coffee"}'
 
 # Delete (204, no body)
 curl -si -X DELETE "$BASE/tasks/1"
@@ -225,6 +243,7 @@ The `tasks` table (created automatically on startup):
 | --- | --- | --- |
 | `id` | `BIGSERIAL` | primary key |
 | `title` | `VARCHAR(100)` | not null |
+| `description` | `TEXT` | not null, default `''`; optional free-text details |
 | `priority` | `VARCHAR(6)` | `low`/`medium`/`high`, default `medium` (CHECK constraint) |
 | `status` | `VARCHAR(11)` | `todo`/`in_progress`/`done`, default `todo` (CHECK constraint) |
 | `due_date` | `DATE` | nullable |
