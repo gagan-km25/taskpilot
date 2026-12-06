@@ -252,3 +252,29 @@ The `tasks` table (created automatically on startup):
 
 Indexes back each access path: status, priority, `lower(title)` for search,
 and `created_at DESC` for the default ordering.
+
+## Documentation
+
+The [`docs/`](docs/) directory contains the full project documentation suite:
+
+| Document | Contents |
+| --- | --- |
+| [01-assignment-overview.md](docs/01-assignment-overview.md) | Problem statement, mandatory stack, scope, deliverables |
+| [02-requirements.md](docs/02-requirements.md) | Functional (Q1–Q4) and non-functional requirements mapped to code |
+| [03-user-stories.md](docs/03-user-stories.md) | User stories with acceptance criteria for every task operation |
+| [04-architecture.md](docs/04-architecture.md) | Architecture diagram; Browser → Nginx :3000 → Go/Gin :8080 → PostgreSQL :5432 |
+| [05-prompt-log.md](docs/05-prompt-log.md) | Chronological log of the prompts that built the project |
+| [06-test-plan.md](docs/06-test-plan.md) | API test suite coverage, validation edge cases, manual UI matrix |
+| [07-sprint-plan.md](docs/07-sprint-plan.md) | Delivery milestones aligned with the Git commit history |
+| [08-known-issues.md](docs/08-known-issues.md) | Known limitations, intentional non-goals, future improvements |
+| [09-sdlc-deliverables.md](docs/09-sdlc-deliverables.md) | SDLC phase-to-artifact traceability matrix |
+| [10-api-reference.md](docs/10-api-reference.md) | Full REST specification (incl. `description`, all status codes) |
+| [11-database-design.md](docs/11-database-design.md) | DDL, constraints, indexes, and the SQL query catalog |
+| [12-security-review.md](docs/12-security-review.md) | Parameterized SQL, LIKE escaping, validation, container hardening |
+| [13-acceptance-checklist.md](docs/13-acceptance-checklist.md) | Q1–Q4 verification with evidence paths |
+| [14-execution-commands.md](docs/14-execution-commands.md) | Compose, local dev, test suite, and database inspection commands |
+| [15-claude-code-usage.md](docs/15-claude-code-usage.md) | How Claude Code was used across the lifecycle |
+| [16-demo-script.md](docs/16-demo-script.md) | 3–5 minute step-by-step demo walkthrough script |
+| [17-troubleshooting-guide.md](docs/17-troubleshooting-guide.md) | Docker, ports, migrations, and logs troubleshooting |
+| [ACCEPTANCE_CHECKLIST.md](docs/ACCEPTANCE_CHECKLIST.md) | Concise evaluator sign-off checklist |
+| [API.md](docs/API.md) | Quick-reference endpoint + curl cheat sheet |
