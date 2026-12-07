@@ -147,6 +147,7 @@ body {
 
 .app-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -901,12 +902,17 @@ body {
     padding: 20px 14px 48px;
   }
 
+  .brand h1 {
+    font-size: 17px;
+  }
+
   .stats-bar {
     grid-template-columns: repeat(2, 1fr);
   }
 
   .search-box {
     max-width: none;
+    flex-basis: 100%;
   }
 
   .chip-divider {

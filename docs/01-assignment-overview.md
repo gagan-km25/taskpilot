@@ -2,7 +2,7 @@
 
 ## Problem statement
 
-Build **TaskPilot**, a complete personal task tracker: a single-user web
+Build **TaskPilot — Personal Task Tracker**, a single-user web
 application for creating, editing, completing, filtering, searching, and
 deleting tasks, with live statistics.
 

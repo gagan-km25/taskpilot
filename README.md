@@ -1,4 +1,4 @@
-# TaskPilot
+# TaskPilot — Personal Task Tracker
 
 A fast, single-user personal task tracker. No accounts, no roles, no external
 integrations — just your tasks, stored safely in PostgreSQL.

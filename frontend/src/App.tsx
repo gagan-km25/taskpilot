@@ -146,7 +146,7 @@ export default function App() {
             <span className="brand-logo">
               <LogoMark />
             </span>
-            <h1>TaskPilot</h1>
+            <h1>TaskPilot — Personal Task Tracker</h1>
           </div>
           <button type="button" className="btn btn-primary" onClick={() => setModal('new')}>
             <PlusIcon />
