@@ -40,7 +40,7 @@ bash backend/scripts/api_tests.sh
 BASE_URL=http://localhost:8080/api bash backend/scripts/api_tests.sh
 
 # Expected final line:
-# == RESULTS: 56 passed, 0 failed ==
+# == RESULTS: 64 passed, 0 failed ==
 ```
 
 The suite is safe on a stack with real data: it deletes only tasks it

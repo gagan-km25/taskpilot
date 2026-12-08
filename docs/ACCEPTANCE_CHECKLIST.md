@@ -19,9 +19,9 @@ Concise checklist for evaluating TaskPilot. Full evidence detail:
 - [ ] No browser-side persistence or filtering (`grep -r localStorage frontend/src` → empty; filtering/search are SQL in `internal/store/store.go`)
 - [ ] Phase-aligned Git history: backend, frontend, Docker/README, description, tests, docs
 
-## Backend (Q2) — `bash backend/scripts/api_tests.sh` ⇒ 56 passed, 0 failed
+## Backend (Q2) — `bash backend/scripts/api_tests.sh` ⇒ 64 passed, 0 failed
 
-- [ ] POST creates with 201; validation 400s (title rules, enums, date format, malformed JSON)
+- [ ] POST creates with 201; validation 400s (title rules, enums, due_date required + format, malformed JSON)
 - [ ] GET list: newest first; `?status=` / `?priority=` filters; case-insensitive `?q=`; invalid filters → 400
 - [ ] GET/PUT/DELETE by id: 200/201/204 happy paths; 400 bad IDs; 404 unknown IDs
 - [ ] Partial PUT preserves omitted fields (incl. `description`)
@@ -46,6 +46,13 @@ Concise checklist for evaluating TaskPilot. Full evidence detail:
 - [ ] Omitted description survives a partial PUT; explicit `""` clears it
 - [ ] Existing volumes migrate in place (`ALTER TABLE … IF NOT EXISTS`)
 
+## Extension — due_date mandatory
+
+- [ ] POST without/blank `due_date` → 400; valid dates echoed on create
+- [ ] PUT with `due_date: ""` → 400; omitted `due_date` preserves the stored date
+- [ ] Modal marks Due date required (`*`, inline validation blocks empty submit)
+- [ ] `due_date` column stays `DATE` nullable for legacy rows
+
 ## Containerization & docs (Q4)
 
 - [ ] Multi-stage Dockerfiles (Go→Alpine non-root; Vite→Nginx + `/api` proxy)
@@ -58,7 +65,7 @@ Concise checklist for evaluating TaskPilot. Full evidence detail:
 | Item | Result | Notes |
 | --- | --- | --- |
 | Brought up in < 10 min | ☐ | |
-| All 56 API assertions pass | ☐ | |
+| All 64 API assertions pass | ☐ | |
 | UI criteria met | ☐ | |
 | Data survives restart | ☐ | `docker compose restart` keeps tasks |
 | No residue after testing | ☐ | |

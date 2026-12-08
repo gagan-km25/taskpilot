@@ -74,7 +74,7 @@ Request body (JSON):
 | `description` | Optional free-text details, trimmed; empty string when omitted |
 | `priority` | Optional: `low` \| `medium` \| `high` (default `medium`) |
 | `status` | Optional: `todo` \| `in_progress` \| `done` (default `todo`) |
-| `due_date` | Optional, format `YYYY-MM-DD`, must be a real calendar date |
+| `due_date` | **Required**, format `YYYY-MM-DD`, must be a real calendar date |
 
 Every response (create, get, list, update) includes `description` as a
 string — empty when the task has none.
@@ -82,7 +82,7 @@ string — empty when the task has none.
 | Status | Meaning |
 | --- | --- |
 | `201 Created` | Task stored; the created task (with `id`, timestamps) is returned |
-| `400 Bad Request` | Validation failed (missing/blank/overlong title, invalid priority/status/date, non-string `description`, or malformed JSON); body is `{"error": "..."}` |
+| `400 Bad Request` | Validation failed (missing/blank/overlong title, missing/blank/invalid `due_date`, invalid priority/status, non-string `description`, or malformed JSON); body is `{"error": "..."}` |
 | `500 Internal Server Error` | Unexpected server or database failure; body is `{"error": "..."}` |
 
 ### `GET /api/tasks` — list tasks
@@ -115,10 +115,11 @@ Tasks are always returned **newest first** (`created_at DESC, id DESC`).
 ### `PUT /api/tasks/{id}` — update a task
 
 Partial updates: send only the fields you want to change (same rules as
-create). Omitted fields keep their stored values — including `description` —
-so `{"status": "done"}` marks a task done without touching its text; sending
-`""` for `due_date` clears it, and sending `""` for `description` empties the
-description.
+create). Omitted fields keep their stored values — including `description`
+and `due_date` — so `{"status": "done"}` marks a task done without touching
+anything else; sending `""` for `description` empties it, while sending `""`
+for `due_date` is rejected with 400 (a due date, once set, cannot be
+cleared — omit the field to keep it).
 
 | Status | Meaning |
 | --- | --- |
@@ -211,7 +212,7 @@ defaults `docker-compose.yml` uses.
 ```bash
 cd backend && go build ./...     # compiles cleanly
 cd frontend && npm run build     # TypeScript check + production build
-bash backend/scripts/api_tests.sh  # 40-assertion curl suite against :8080
+bash backend/scripts/api_tests.sh  # 64-assertion curl suite against :3000 (BASE_URL overridable)
 ```
 
 ## Project structure
@@ -246,7 +247,7 @@ The `tasks` table (created automatically on startup):
 | `description` | `TEXT` | not null, default `''`; optional free-text details |
 | `priority` | `VARCHAR(6)` | `low`/`medium`/`high`, default `medium` (CHECK constraint) |
 | `status` | `VARCHAR(11)` | `todo`/`in_progress`/`done`, default `todo` (CHECK constraint) |
-| `due_date` | `DATE` | nullable |
+| `due_date` | `DATE` | required at the API on create; column stays nullable so legacy rows with `NULL` are unaffected |
 | `created_at` | `TIMESTAMPTZ` | default `now()` |
 | `updated_at` | `TIMESTAMPTZ` | default `now()`, set on every update |
 

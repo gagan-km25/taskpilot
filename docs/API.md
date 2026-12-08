@@ -28,15 +28,17 @@ newest first.**
   "description": "Milk, eggs, bread",
   "priority": "medium",        // low | medium | high   (default medium)
   "status": "todo",            // todo | in_progress | done (default todo)
-  "due_date": "2026-12-10",    // YYYY-MM-DD or null
+  "due_date": "2026-12-10",    // required on create; YYYY-MM-DD
   "created_at": "…", "updated_at": "…"
 }
 ```
 
 **Rules:** title required, ≤100 chars; description optional free text
-(trimmed, `""` default); due_date must be a real calendar date.
-**Partial PUT:** omitted fields keep their stored values — `description`
-included; `"due_date": ""` clears to null; `"description": ""` empties it.
+(trimmed, `""` default); **due_date required**, a real `YYYY-MM-DD` calendar
+date.
+**Partial PUT:** omitted fields keep their stored values — `description` and
+`due_date` included; `"description": ""` empties it; `"due_date": ""` is
+rejected with 400 (a date can be changed, never cleared).
 
 ## curl walkthrough
 
@@ -74,7 +76,11 @@ curl -si -X DELETE "$BASE/tasks/1"
 
 ```bash
 curl -s -X POST "$BASE/tasks" -H "Content-Type: application/json" -d '{}'
-# 400 {"error":"title: is required"}
+# 400 {"error":"title: is required; due_date: is required"}
+
+curl -s -X POST "$BASE/tasks" -H "Content-Type: application/json" \
+  -d '{"title":"x","due_date":""}'
+# 400 {"error":"due_date: is required"}
 
 curl -s -X POST "$BASE/tasks" -H "Content-Type: application/json" \
   -d '{"title":"x","priority":"urgent"}'
@@ -94,5 +100,5 @@ curl -s "$BASE/tasks?status=weird"
 
 ```bash
 bash backend/scripts/api_tests.sh
-# → RESULTS: 56 passed, 0 failed  (cleans up after itself)
+# → RESULTS: 64 passed, 0 failed  (cleans up after itself)
 ```

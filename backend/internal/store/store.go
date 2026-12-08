@@ -198,12 +198,9 @@ func (s *Store) UpdateTask(ctx context.Context, id int64, p models.Patch) (model
 		sets = append(sets, fmt.Sprintf("status = $%d", len(args)))
 	}
 	if p.DueDate != nil {
-		// An explicit empty string clears the date; bind NULL, not ''.
-		var due any
-		if *p.DueDate != "" {
-			due = *p.DueDate
-		}
-		args = append(args, due)
+		// Validation guarantees a non-empty YYYY-MM-DD value here; the
+		// column stays nullable for pre-existing rows.
+		args = append(args, *p.DueDate)
 		sets = append(sets, fmt.Sprintf("due_date = $%d", len(args)))
 	}
 	args = append(args, id)

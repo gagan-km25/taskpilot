@@ -23,11 +23,11 @@ unique probe strings (`ZZPROBE`) so pre-existing tasks can't skew them.
 
 | Area | Assertions |
 | --- | --- |
-| `POST /api/tasks` | Minimal create (defaults: priority `medium`, status `todo`, description `""`); full create; description echoed and trimmed; absent description defaults empty; non-string description → 400; missing/blank title → 400; 101-char title → 400; bad priority → 400; bad status → 400; impossible date (Feb 30) → 400; wrong date format → 400; malformed JSON → 400 |
+| `POST /api/tasks` | Minimal create (defaults: priority `medium`, status `todo`, description `""`); full create; description echoed and trimmed; absent description defaults empty; **missing due_date → 400; empty/whitespace due_date → 400; valid due_date echoed**; non-string description → 400; missing/blank title → 400; 101-char title → 400; bad priority → 400; bad status → 400; impossible date (Feb 30) → 400; wrong date format → 400; malformed JSON → 400 |
 | `GET /api/tasks` | List all; `?status=todo`; `?priority=high`; `q=ship` returns exactly 1; `q=GROCERIES` case-insensitive returns exactly 1; `q=100%` literal wildcard match; invalid status filter → 400; invalid priority filter → 400 |
 | Ordering | Three unique-probe tasks return newest-first |
 | `GET /api/tasks/{id}` | Existing → 200; missing → 404; non-numeric/zero/negative ID → 400 |
-| `PUT /api/tasks/{id}` | Full update; partial (status only) preserves title; explicit description update; **omitted description preserved on partial PUT**; explicit `""` clears description; `""` clears due_date → `null`; blank title → 400; bad priority → 400; missing task → 404; bad ID → 400 |
+| `PUT /api/tasks/{id}` | Full update; partial (status only) preserves title **and due_date**; explicit description update; **omitted description preserved on partial PUT**; explicit `""` clears description; **empty/whitespace due_date → 400; due_date replaced explicitly**; blank title → 400; bad priority → 400; missing task → 404; bad ID → 400 |
 | `GET /api/stats` | 200 + shape |
 | `DELETE /api/tasks/{id}` | Existing → 204 with empty body; repeat → 404; bad ID → 400 |
 | Cleanup | Stats identical before/after (no test data left) |
@@ -49,6 +49,9 @@ These behaviors are exercised by the suite or covered by unit-level logic in
 | Unicode title (e.g., "Płatć rachunki 🧾") | Accepted; length counted in characters, not bytes |
 | `due_date: "2026-02-30"` | 400 — parsed with strict `YYYY-MM-DD` calendar rules |
 | `due_date: "12/31/2026"` | 400 — format enforced |
+| POST without `due_date` | 400 — `due_date: is required` |
+| POST/PUT with `due_date: ""` or `"   "` | 400 — create: `is required`; update: `cannot be empty` |
+| PUT omitting `due_date` | 200 — stored date preserved (no clearing) |
 | `priority: "HIGH"` (uppercase) | 400 — values are exact |
 | Unknown JSON fields (e.g., `{"foo":1}`) | Ignored (Gin binding) — create still requires a valid title |
 | `description: 123` (wrong type) | 400 — JSON must decode into the typed struct |
@@ -67,6 +70,7 @@ Run with the stack up (`http://localhost:3000`):
 | M2 | Create | **+ New task** → type title → Add | Modal closes; task appears at top; Total/To-do increment |
 | M3 | Validation | Modal → submit with empty title | Inline "Title is required."; no request sent |
 | M4 | Character counter | Type 101+ chars in title | Counter red, `>100/100`; submit blocked |
+| M4b | Due date required | Modal → submit without picking a due date | Inline "Due date is required."; no request sent; field carries `*` and `required` |
 | M5 | Description round-trip | Create task with multi-line description | Card shows description under title with line breaks preserved |
 | M6 | Mark done | Click checkbox | Row turns struck-through, checkbox green; Done count +1, To-do −1 |
 | M7 | Reopen | Click checkbox on done task | Reverts to todo |

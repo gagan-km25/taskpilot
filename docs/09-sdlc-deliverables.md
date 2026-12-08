@@ -15,7 +15,7 @@ and where it lives.
 | **Implementation — backend** | Go + Gin API over PostgreSQL | `backend/cmd/server/main.go`, `backend/internal/{api,models,store}` |
 | **Implementation — frontend** | React + TypeScript UI | `frontend/src/` (`App.tsx`, `api.ts`, `components/`) |
 | **Implementation — packaging** | Dockerfiles, Nginx proxy, compose | `backend/Dockerfile`, `frontend/Dockerfile`, `frontend/nginx.conf`, `docker-compose.yml` |
-| **Testing — automated** | API assertion suite (56 checks) | `backend/scripts/api_tests.sh` |
+| **Testing — automated** | API assertion suite (64 checks) | `backend/scripts/api_tests.sh` |
 | **Testing — plan & matrix** | Test plan, edge cases, manual UI matrix | [06-test-plan.md](06-test-plan.md) |
 | **Deployment** | One-command bring-up & operations | [14-execution-commands.md](14-execution-commands.md), README quickstart |
 | **Maintenance** | Troubleshooting & known issues | [17-troubleshooting-guide.md](17-troubleshooting-guide.md), [08-known-issues.md](08-known-issues.md) |

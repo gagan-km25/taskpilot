@@ -84,8 +84,9 @@ User types "groc" (debounced 300 ms in App.tsx)
 - **Server-side everything:** the browser holds only rendered state; every
   filter, search, sort, and stat round-trips through PostgreSQL.
 - **Partial PUT semantics:** omitted JSON fields are `nil` pointers, which
-  become "don't touch this column" in the SQL update; explicit `""` clears
-  `due_date` (→ `NULL`) or `description` (→ empty string).
+  become "don't touch this column" in the SQL update; explicit `""` empties
+  `description` but is rejected for `due_date` (a due date cannot be
+  cleared, only changed).
 - **Two identical proxies:** the Vite dev proxy and Nginx expose the same
   `/api` contract, so the frontend code is identical in dev and prod.
 - **No auth by design:** single-user scope means the API is intentionally

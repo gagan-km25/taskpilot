@@ -45,7 +45,9 @@ type Task struct {
 
 // TaskInput is the create/update request payload. JSON null and absent fields
 // both unmarshal to nil; on create nil fields fall back to defaults, on update
-// they leave the stored value unchanged. An explicit "" due_date clears it.
+// they leave the stored value unchanged. due_date is required on create (a
+// missing or blank value is rejected); on update an explicit "" is rejected
+// rather than clearing the stored date — omit the field to keep it.
 type TaskInput struct {
 	Title       *string `json:"title"`
 	Description *string `json:"description"`
@@ -56,7 +58,8 @@ type TaskInput struct {
 
 // Patch is the validated set of column assignments to write. On create every
 // field is populated (defaults applied); on update only provided fields are.
-// DueDate nil means "write NULL"; on update an untouched field is nil.
+// A nil DueDate on update leaves the column untouched; the column itself
+// stays nullable in PostgreSQL for pre-existing rows.
 type Patch struct {
 	Title       *string
 	Description *string
@@ -112,8 +115,11 @@ func (in *TaskInput) ValidateForCreate() (*Patch, *ValidationErrors) {
 		status = validateEnum("status", in.Status, ValidStatuses, "todo, in_progress, done", v)
 	}
 
+	// due_date is required: present, non-blank, and a real YYYY-MM-DD date.
 	var dueDate *string
-	if in.DueDate != nil && *in.DueDate != "" {
+	if in.DueDate == nil || strings.TrimSpace(*in.DueDate) == "" {
+		v.add("due_date", "is required")
+	} else {
 		dueDate = validateDueDate(in.DueDate, v)
 	}
 
@@ -155,14 +161,13 @@ func (in *TaskInput) ValidateForUpdate() (*Patch, *ValidationErrors) {
 		}
 	}
 	if in.DueDate != nil {
-		if *in.DueDate != "" {
-			if d := validateDueDate(in.DueDate, v); len(v.Errors) == 0 {
-				p.DueDate = d
-			}
-		} else {
-			// Explicit "" clears an existing due date.
-			empty := ""
-			p.DueDate = &empty
+		// Provided dates must be a real YYYY-MM-DD value; "" is rejected
+		// rather than clearing the stored date. Omitting the field
+		// preserves it.
+		if strings.TrimSpace(*in.DueDate) == "" {
+			v.add("due_date", "cannot be empty")
+		} else if d := validateDueDate(in.DueDate, v); len(v.Errors) == 0 {
+			p.DueDate = d
 		}
 	}
 

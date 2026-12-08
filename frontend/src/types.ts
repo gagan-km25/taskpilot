@@ -26,11 +26,12 @@ export interface TaskInput {
   description?: string
   priority?: Priority
   status?: Status
-  /** YYYY-MM-DD, or empty string to clear the date. */
+  /** YYYY-MM-DD; omit to preserve the stored date (the API rejects ""). */
   due_date?: string
 }
 
-/** Create payload — title is required (the modal enforces it client-side). */
+/** Create payload — title and due_date are required (the modal enforces both). */
 export interface CreateTaskInput extends TaskInput {
   title: string
+  due_date: string
 }

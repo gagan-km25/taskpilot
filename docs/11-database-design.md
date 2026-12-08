@@ -42,7 +42,7 @@ feature shipped — existing rows backfilled to `''` with zero downtime. The
 | `description` | `TEXT` | no | `''` | Optional free-text details |
 | `priority` | `VARCHAR(6)` | no | `'medium'` | Enum: low/medium/high |
 | `status` | `VARCHAR(11)` | no | `'todo'` | Enum: todo/in_progress/done |
-| `due_date` | `DATE` | yes | `NULL` | Optional due date |
+| `due_date` | `DATE` | yes | `NULL` | Required at the API on create (`YYYY-MM-DD`); column stays nullable so pre-existing rows with `NULL` are unaffected — the API rejects clearing a date once set |
 | `created_at` | `TIMESTAMPTZ` | no | `now()` | Insert time; drives newest-first ordering |
 | `updated_at` | `TIMESTAMPTZ` | no | `now()` | Set to `now()` on every UPDATE |
 
@@ -115,8 +115,10 @@ RETURNING …;
 ```
 
 Omitted JSON fields produce no `SET` entry, which is what preserves stored
-values (including `description`) on partial PUTs. An explicit `""` for
-`due_date` binds SQL `NULL`; an explicit `""` for `description` binds `''`.
+values (including `description` and `due_date`) on partial PUTs. An explicit
+`""` for `description` binds `''`; validation rejects an explicit `""` for
+`due_date` (400) before SQL runs — the stored date can be changed but never
+cleared, and the column's nullable type exists only for legacy rows.
 
 **Delete:**
 

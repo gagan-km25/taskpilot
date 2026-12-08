@@ -44,7 +44,8 @@ operator supplied the specifications, the machine, and the final push.
 ## Testing
 
 - Authored `backend/scripts/api_tests.sh` twice: v1 (40 assertions) and the
-  hardened v2 (56 assertions) with `BASE_URL` override, description coverage,
+  hardened v2 (56 assertions; later extended to 64 with required-`due_date`
+  coverage) with `BASE_URL` override, description coverage,
   per-run ID tracking, EXIT-trap cleanup, and a stats-equality proof that the
   run leaves no residue.
 - Ran the suite against: a local disposable PostgreSQL + bare Go server, and
@@ -84,5 +85,5 @@ Everything Claude Code verified can be re-verified mechanically:
 
 ```bash
 docker compose up --build -d
-bash backend/scripts/api_tests.sh     # expect: 56 passed, 0 failed
+bash backend/scripts/api_tests.sh     # expect: 64 passed, 0 failed
 ```

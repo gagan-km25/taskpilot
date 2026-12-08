@@ -33,12 +33,13 @@ Full specification of the TaskPilot API. Quick-reference version:
 | `description` | string | Optional free text; trimmed; `""` when absent or cleared |
 | `priority` | string | `low` \| `medium` \| `high`; default `medium` |
 | `status` | string | `todo` \| `in_progress` \| `done`; default `todo` |
-| `due_date` | string \| null | `YYYY-MM-DD`, must be a real calendar date; `null` when unset |
+| `due_date` | string \| null | **Required on create**; `YYYY-MM-DD`, must be a real calendar date; `null` appears only for legacy rows — the API never clears a date |
 | `created_at` / `updated_at` | string | RFC 3339 timestamps (read-only); `updated_at` changes on every write |
 
 ## POST /api/tasks
 
-Create a task. Absent optional fields take their defaults.
+Create a task. Absent optional fields take their defaults; `title` and
+`due_date` are required.
 
 Request:
 
@@ -55,14 +56,14 @@ Request:
 | Status | When | Body |
 | --- | --- | --- |
 | `201 Created` | Task stored | The created task |
-| `400 Bad Request` | Title missing/blank/over 100 chars; priority or status not in its enum; `due_date` not a real `YYYY-MM-DD` date; `description` not a string; body not valid JSON | `{"error": "..."}` |
+| `400 Bad Request` | Title missing/blank/over 100 chars; priority or status not in its enum; `due_date` missing/blank or not a real `YYYY-MM-DD` date; `description` not a string; body not valid JSON | `{"error": "..."}` |
 | `500 Internal Server Error` | Unexpected server/database failure | `{"error": "could not create task"}` |
 
 Example 400:
 
 ```
 POST /api/tasks  →  400
-{"error":"title: is required; priority: must be one of low, medium, high"}
+{"error":"title: is required; due_date: is required"}
 ```
 
 ## GET /api/tasks
@@ -109,9 +110,9 @@ Update a task. **Partial semantics:** send only the fields to change.
 
 | Payload | Effect |
 | --- | --- |
-| Field omitted (or JSON `null`) | Stored value **preserved** (including `description`) |
+| Field omitted (or JSON `null`) | Stored value **preserved** (including `description` and `due_date`) |
 | `description` present | Replaced with the trimmed value; `""` empties it |
-| `due_date` present | Replaced; `""` clears it to `null` |
+| `due_date` present | Replaced; `""` or blank → **400** (`due_date: cannot be empty` — a date cannot be cleared) |
 | Any other field present | Validated and replaced |
 
 | Status | When | Body |
@@ -126,7 +127,8 @@ Examples:
 ```
 PUT /api/tasks/7  {"status":"done"}            → 200  (title, description, priority, due_date untouched)
 PUT /api/tasks/7  {"description":"Updated"}    → 200
-PUT /api/tasks/7  {"due_date":""}              → 200  (due_date now null)
+PUT /api/tasks/7  {"due_date":"2027-01-15"}    → 200  (date replaced)
+PUT /api/tasks/7  {"due_date":""}              → 400  (due_date: cannot be empty)
 PUT /api/tasks/999 {"title":"ghost"}           → 404
 PUT /api/tasks/0   {"title":"x"}               → 400
 ```
@@ -158,7 +160,7 @@ Aggregate counters, computed in one SQL query
 | --- | --- |
 | Title required, trimmed, ≤100 characters | `internal/models/task.go` `validateTitle` + DB `VARCHAR(100)` |
 | Priority/status enums | Go validators + DB CHECK constraints (defense in depth) |
-| `due_date` strict `YYYY-MM-DD` real date | `validateDueDate` (`time.Parse("2006-01-02")`) + DB `DATE` |
+| `due_date` required on create, strict `YYYY-MM-DD` real date, non-clearable on update | `validateDueDate` (`time.Parse("2006-01-02")`) + create/update validators + DB `DATE` |
 | Description trimmed; wrong JSON type → 400 | Gin typed binding + `ValidateForCreate/Update` |
 | `{id}` positive integer | `parseID` in `handlers.go` |
 | Filter values must be valid enums | `ListTasks` handler |

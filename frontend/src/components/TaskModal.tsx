@@ -20,6 +20,7 @@ export default function TaskModal({ task, onClose, onSubmit }: Props) {
   const [status, setStatus] = useState<Status>(task?.status ?? 'todo')
   const [dueDate, setDueDate] = useState(task?.due_date ?? '')
   const [titleError, setTitleError] = useState<string | null>(null)
+  const [dueDateError, setDueDateError] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const titleRef = useRef<HTMLInputElement>(null)
@@ -52,6 +53,12 @@ export default function TaskModal({ task, onClose, onSubmit }: Props) {
     }
     if (trimmed.length > MAX_TITLE_LENGTH) {
       setTitleError(`Title must be ${MAX_TITLE_LENGTH} characters or fewer.`)
+      return
+    }
+    // Mirrors the backend: due_date is required (the date input guarantees
+    // the YYYY-MM-DD format once a value is present).
+    if (dueDate === '') {
+      setDueDateError('Due date is required.')
       return
     }
     setSubmitting(true)
@@ -89,7 +96,9 @@ export default function TaskModal({ task, onClose, onSubmit }: Props) {
           <div className="modal-body">
             <div className="field">
               <div className="field-head">
-                <label htmlFor="task-title">Title</label>
+                <label htmlFor="task-title">
+                  Title<span className="req" aria-hidden="true">*</span>
+                </label>
                 <span
                   className={`char-count${title.length > MAX_TITLE_LENGTH ? ' over' : ''}`}
                 >
@@ -163,14 +172,29 @@ export default function TaskModal({ task, onClose, onSubmit }: Props) {
             </div>
 
             <div className="field">
-              <label htmlFor="task-due">Due date (optional)</label>
+              <div className="field-head">
+                <label htmlFor="task-due">
+                  Due date<span className="req" aria-hidden="true">*</span>
+                </label>
+              </div>
               <input
                 id="task-due"
                 className="input"
                 type="date"
+                required
                 value={dueDate}
-                onChange={e => setDueDate(e.target.value)}
+                aria-invalid={dueDateError !== null}
+                aria-describedby={dueDateError ? 'task-due-error' : undefined}
+                onChange={e => {
+                  setDueDate(e.target.value)
+                  if (dueDateError) setDueDateError(null)
+                }}
               />
+              {dueDateError && (
+                <span id="task-due-error" className="field-error">
+                  {dueDateError}
+                </span>
+              )}
             </div>
 
             {formError && (

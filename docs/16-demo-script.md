@@ -30,11 +30,13 @@ RESTART IDENTITY;"` so the demo starts from a clean slate.
 ### [1:00] Creating tasks — validation included (1 min)
 
 1. Click **+ New task**.
-2. Submit empty → "Title is required." appears. *Say:* "Client-side
-   validation mirrors the backend exactly."
+2. Submit empty → "Title is required." appears; submit with the date still
+   empty → "Due date is required." *Say:* "Client-side validation mirrors
+   the backend exactly — both fields are mandatory now."
 3. Type "Ship v1.2 release", description "Tag, changelog, deploy",
-   priority **High**, status **In progress**. Show the `n/100` counter while
-   typing. Save → appears instantly at top; stats tick to total 1.
+   priority **High**, status **In progress**, due date a few days out. Show
+   the `n/100` counter while typing. Save → appears instantly at top; stats
+   tick to total 1.
 4. Add two more quickly: "Buy groceries" (due today), "Book dentist" (past
    due date — shows red).
 
@@ -84,7 +86,7 @@ Then run the suite live:
 ```bash
 bash backend/scripts/api_tests.sh
 ```
-> "56 assertions against the live API — every status code, validation rule,
+> "64 assertions against the live API — every status code, validation rule,
 > and the description semantics — and notice the last check: stats before
 > equal stats after, because the suite deletes only the tasks it created.
 > Zero mess left behind."

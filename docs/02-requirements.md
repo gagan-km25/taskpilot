@@ -18,10 +18,10 @@ of the assignment; each maps to the code that implements it.
 
 | # | Requirement | Implementation |
 | --- | --- | --- |
-| Q2.1 | `POST /api/tasks` → 201; title required, ≤100 chars; priority in low/medium/high; optional due_date `YYYY-MM-DD`; status defaults `todo`; 400 on validation errors | `internal/api/handlers.go CreateTask` + `internal/models/task.go ValidateForCreate` (also: non-string types and malformed JSON → 400) |
+| Q2.1 | `POST /api/tasks` → 201; title required, ≤100 chars; priority in low/medium/high; due_date required `YYYY-MM-DD`; status defaults `todo`; 400 on validation errors | `internal/api/handlers.go CreateTask` + `internal/models/task.go ValidateForCreate` (also: non-string types and malformed JSON → 400) |
 | Q2.2 | `GET /api/tasks?status=&priority=&q=` → 200; newest first; server-side filtering; case-insensitive title search; 400 on invalid filters | `ListTasks` handler validates filter values; `store.ListTasks` parameterizes `status`, `priority`, `ILIKE` with escaped wildcards; `ORDER BY created_at DESC, id DESC` |
 | Q2.3 | `GET /api/tasks/{id}` → 200 / 400 invalid ID / 404 not found | `parseID` + `store.GetTask` (`ErrNotFound` → 404) |
-| Q2.4 | `PUT /api/tasks/{id}` → 200 / 400 invalid ID or validation / 404 | `UpdateTask` handler; partial updates preserve omitted fields; explicit `""` clears `due_date` or `description` |
+| Q2.4 | `PUT /api/tasks/{id}` → 200 / 400 invalid ID or validation / 404 | `UpdateTask` handler; partial updates preserve omitted fields; explicit `""` clears `description` but is rejected (400) for `due_date` |
 | Q2.5 | `DELETE /api/tasks/{id}` → 204 / 400 / 404 | `DeleteTask` handler + `RowsAffected` check |
 | Q2.6 | `GET /api/stats` → 200 with total/todo/in_progress/done from SQL | `store.GetStats` — one `COUNT(*) FILTER (WHERE …)` query |
 | Q2.7 | Auto-create table and indexes on startup with retry loop | `schemaStatements` in `store.go` (CREATE TABLE/INDEX IF NOT EXISTS, ALTER TABLE for the description migration); `store.Open` retries 30×2s |
@@ -47,7 +47,7 @@ of the assignment; each maps to the code that implements it.
 | Q4.2 | `frontend/Dockerfile` (multi-stage, Nginx, `/api` reverse proxy) | node:22-alpine build → nginx:1.27-alpine + `nginx.conf` |
 | Q4.3 | `docker-compose.yml`: `db` (postgres:16-alpine, healthcheck), `backend`, `frontend` on port 3000 | `pg_isready` healthcheck; backend waits for `service_healthy`; frontend publishes `3000:80` |
 | Q4.4 | README with HTTP status documentation and a <10-minute quickstart | `README.md` — quickstart, per-endpoint status tables, curl walkthrough |
-| Q4.5 | Test `docker compose up --build -d` and verify endpoints with curl, then clean up test data | Live stack verified; `backend/scripts/api_tests.sh` (60+ assertions) runs against the stack and deletes only the tasks it created |
+| Q4.5 | Test `docker compose up --build -d` and verify endpoints with curl, then clean up test data | Live stack verified; `backend/scripts/api_tests.sh` (64 assertions) runs against the stack and deletes only the tasks it created |
 
 ## Extension — optional description field
 

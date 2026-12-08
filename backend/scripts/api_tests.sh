@@ -1,6 +1,9 @@
 #!/bin/bash
 # TaskPilot API test suite — exercises every endpoint and status-code contract.
 #
+# due_date is required: every create payload carries a valid YYYY-MM-DD date,
+# and blank/missing dates are asserted to fail with 400 on POST and PUT.
+#
 # Safe to run against a live stack that already holds user tasks:
 #   - Every task created during the run is registered, and an EXIT trap
 #     deletes exactly those tasks — even when an assertion fails partway
@@ -60,6 +63,18 @@ track() {
   fi
 }
 
+# grep_body <needle> — asserts on the current BODY (increments PASS/FAIL)
+# used for the "field X has value Y" checks
+body_has() {
+  if printf '%s' "$BODY" | grep -q "$1"; then
+    PASS=$((PASS + 1))
+    echo "PASS $2"
+  else
+    FAIL=$((FAIL + 1))
+    echo "FAIL $2 :: $BODY"
+  fi
+}
+
 # snapshot the stats before touching anything, so the final check can prove
 # this run left no data behind (pre-existing tasks are part of the baseline)
 req GET /stats
@@ -77,54 +92,65 @@ check "create full" 201 "$STATUS" "$BODY"
 track
 T2=$(printf '%s' "$BODY" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
 
-req POST /tasks '{"title":"Read book"}'
+req POST /tasks '{"title":"Read book","due_date":"2026-12-11"}'
 check "create third" 201 "$STATUS" "$BODY"
 track
 T3=$(printf '%s' "$BODY" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
 
 echo ""
 echo "== POST /api/tasks (description handling) =="
-req POST /tasks '{"title":"Described task","description":"Some details here"}'
+req POST /tasks '{"title":"Described task","description":"Some details here","due_date":"2026-12-12"}'
 check "create with description" 201 "$STATUS" "$BODY"
 track
-printf '%s' "$BODY" | grep -q '"description":"Some details here"' \
-  && { PASS=$((PASS + 1)); echo "PASS description echoed on create"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL description echoed on create :: $BODY"; }
+body_has '"description":"Some details here"' "description echoed on create"
 
-req POST /tasks '{"title":"Bare task"}'
+req POST /tasks '{"title":"Bare task","due_date":"2026-12-13"}'
 check "create without description" 201 "$STATUS" "$BODY"
 track
 T4=$(printf '%s' "$BODY" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
-printf '%s' "$BODY" | grep -q '"description":""' \
-  && { PASS=$((PASS + 1)); echo "PASS absent description defaults to empty"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL absent description defaults to empty :: $BODY"; }
+body_has '"description":""' "absent description defaults to empty"
 
-req POST /tasks '{"title":"Padded task","description":"   padded description   "}'
+req POST /tasks '{"title":"Padded task","description":"   padded description   ","due_date":"2026-12-14"}'
 check "create with whitespace description" 201 "$STATUS" "$BODY"
 track
-printf '%s' "$BODY" | grep -q '"description":"padded description"' \
-  && { PASS=$((PASS + 1)); echo "PASS description trimmed on create"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL description trimmed on create :: $BODY"; }
+body_has '"description":"padded description"' "description trimmed on create"
 
-req POST /tasks '{"title":"ok","description":123}'
+req POST /tasks '{"title":"ok","description":123,"due_date":"2026-12-31"}'
 check "non-string description rejected" 400 "$STATUS" "$BODY"
 
 echo ""
-echo "== POST /api/tasks (validation errors) =="
-req POST /tasks '{}'
+echo "== POST /api/tasks (due_date is required) =="
+req POST /tasks '{"title":"No due date"}'
+check "missing due_date" 400 "$STATUS" "$BODY"
+
+req POST /tasks '{"title":"Empty due date","due_date":""}'
+check "empty due_date" 400 "$STATUS" "$BODY"
+
+req POST /tasks '{"title":"Blank due date","due_date":"   "}'
+check "whitespace due_date" 400 "$STATUS" "$BODY"
+
+req POST /tasks '{"title":"ok","due_date":"2026-12-31"}'
+check "valid due_date accepted" 201 "$STATUS" "$BODY"
+track
+T5=$(printf '%s' "$BODY" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+body_has '"due_date":"2026-12-31"' "due_date echoed on create"
+
+echo ""
+echo "== POST /api/tasks (other validation errors) =="
+req POST /tasks '{"due_date":"2026-12-31"}'
 check "missing title" 400 "$STATUS" "$BODY"
 
-req POST /tasks '{"title":"   "}'
+req POST /tasks '{"title":"   ","due_date":"2026-12-31"}'
 check "blank title" 400 "$STATUS" "$BODY"
 
 LONG=$(python -c "print('x'*101)" 2>/dev/null || printf 'x%.0s' $(seq 1 101))
-req POST /tasks "{\"title\":\"$LONG\"}"
+req POST /tasks "{\"title\":\"$LONG\",\"due_date\":\"2026-12-31\"}"
 check "101-char title" 400 "$STATUS" "$BODY"
 
-req POST /tasks '{"title":"ok","priority":"urgent"}'
+req POST /tasks '{"title":"ok","priority":"urgent","due_date":"2026-12-31"}'
 check "bad priority" 400 "$STATUS" "$BODY"
 
-req POST /tasks '{"title":"ok","status":"finished"}'
+req POST /tasks '{"title":"ok","status":"finished","due_date":"2026-12-31"}'
 check "bad status" 400 "$STATUS" "$BODY"
 
 req POST /tasks '{"title":"ok","due_date":"2026-02-30"}'
@@ -168,11 +194,11 @@ check "invalid priority filter" 400 "$STATUS" "$BODY"
 
 echo ""
 echo "== GET /api/tasks (newest-first ordering, isolated probe) =="
-req POST /tasks '{"title":"ZZPROBE oldest"}'
+req POST /tasks '{"title":"ZZPROBE oldest","due_date":"2026-12-31"}'
 track
-req POST /tasks '{"title":"ZZPROBE middle"}'
+req POST /tasks '{"title":"ZZPROBE middle","due_date":"2026-12-31"}'
 track
-req POST /tasks '{"title":"ZZPROBE newest"}'
+req POST /tasks '{"title":"ZZPROBE newest","due_date":"2026-12-31"}'
 track
 req GET "/tasks?q=ZZPROBE"
 check "ordering probe list" 200 "$STATUS" "$BODY"
@@ -201,39 +227,36 @@ req GET "/tasks/-5"
 check "negative id -> 400" 400 "$STATUS" "$BODY"
 
 echo ""
-echo "== PUT /api/tasks/{id} (updates and description semantics) =="
+echo "== PUT /api/tasks/{id} (updates, description and due_date semantics) =="
 req PUT "/tasks/$T1" '{"title":"Buy groceries online","priority":"high","status":"done","due_date":"2026-12-24"}'
 check "update full" 200 "$STATUS" "$BODY"
 
 req PUT "/tasks/$T1" '{"status":"in_progress"}'
 check "partial update (status only)" 200 "$STATUS" "$BODY"
-printf '%s' "$BODY" | grep -q '"title":"Buy groceries online"' \
-  && { PASS=$((PASS + 1)); echo "PASS omitted title preserved"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL omitted title preserved :: $BODY"; }
+body_has '"title":"Buy groceries online"' "omitted title preserved"
+body_has '"due_date":"2026-12-24"' "omitted due_date preserved"
 
 req PUT "/tasks/$T4" '{"description":"Added later"}'
 check "update sets description" 200 "$STATUS" "$BODY"
-printf '%s' "$BODY" | grep -q '"description":"Added later"' \
-  && { PASS=$((PASS + 1)); echo "PASS explicit description update"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL explicit description update :: $BODY"; }
+body_has '"description":"Added later"' "explicit description update"
 
 req PUT "/tasks/$T4" '{"status":"in_progress"}'
 check "partial PUT without description field" 200 "$STATUS" "$BODY"
-printf '%s' "$BODY" | grep -q '"description":"Added later"' \
-  && { PASS=$((PASS + 1)); echo "PASS omitted description preserved on partial PUT"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL omitted description preserved :: $BODY"; }
+body_has '"description":"Added later"' "omitted description preserved on partial PUT"
 
 req PUT "/tasks/$T4" '{"description":""}'
 check "update clears description" 200 "$STATUS" "$BODY"
-printf '%s' "$BODY" | grep -q '"description":""' \
-  && { PASS=$((PASS + 1)); echo "PASS description cleared explicitly"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL description cleared :: $BODY"; }
+body_has '"description":""' "description cleared explicitly"
 
-req PUT "/tasks/$T1" '{"due_date":""}'
-check "update clears due_date" 200 "$STATUS" "$BODY"
-printf '%s' "$BODY" | grep -q '"due_date":null' \
-  && { PASS=$((PASS + 1)); echo "PASS due_date is null"; } \
-  || { FAIL=$((FAIL + 1)); echo "FAIL due_date not null: $BODY"; }
+req PUT "/tasks/$T5" '{"due_date":""}'
+check "empty due_date on PUT rejected" 400 "$STATUS" "$BODY"
+
+req PUT "/tasks/$T5" '{"due_date":"   "}'
+check "whitespace due_date on PUT rejected" 400 "$STATUS" "$BODY"
+
+req PUT "/tasks/$T5" '{"due_date":"2027-01-15"}'
+check "update due_date" 200 "$STATUS" "$BODY"
+body_has '"due_date":"2027-01-15"' "due_date replaced explicitly"
 
 req PUT "/tasks/$T1" '{"title":""}'
 check "blank title -> 400" 400 "$STATUS" "$BODY"

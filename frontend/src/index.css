@@ -788,6 +788,11 @@ body {
   font-weight: 600;
 }
 
+.req {
+  margin-left: 3px;
+  color: var(--danger);
+}
+
 .char-count {
   font-size: 12px;
   color: var(--text-2);

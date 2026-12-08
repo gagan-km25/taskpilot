@@ -6,17 +6,18 @@ acceptance criteria, mapped to where the behavior lives.
 ## US-1 — Create a task
 
 > As a user, I want to add a task with a title, optional details, priority,
-> due date, and status, so I don't forget what matters.
+> a required due date, and status, so I don't forget what matters.
 
 **Acceptance criteria**
 
 - Clicking **+ New task** opens a modal with Title (required), Description
-  (optional), Priority (default Medium), Status (default To do), and an
-  optional due date.
+  (optional), Priority (default Medium), Status (default To do), and a
+  required due date (`*` marked, `required` attribute).
 - Saving a valid task closes the modal, refetches the list and stats, and the
   new task appears at the top of the list (newest first).
-- Submitting with a blank title shows "Title is required." inline and sends
-  nothing to the server.
+- Submitting with a blank title shows "Title is required." inline; submitting
+  without a due date shows "Due date is required." — neither reaches the
+  server.
 - The title counter shows `n/100` and turns red past 100 characters; the
   backend independently rejects titles over 100 characters with 400.
 - The API returns `201 Created` with the stored task, defaulting status to
@@ -83,8 +84,8 @@ acceptance criteria, mapped to where the behavior lives.
 - Partial API updates preserve omitted fields: `PUT {"status":"done"}` leaves
   title, description, priority, and due date untouched (verified by the test
   suite's omission-preservation assertions).
-- Sending `""` for `due_date` clears it (becomes `null`); sending `""` for
-  `description` empties it.
+- Sending `""` for `description` empties it; sending `""` for `due_date` is
+  rejected with 400 — a due date cannot be cleared, only changed.
 - Unknown IDs return `404`; invalid payloads return `400`.
 - Evidence: `TaskModal.tsx`, `handlers.UpdateTask`, api_tests.sh "omitted
   description preserved on partial PUT".

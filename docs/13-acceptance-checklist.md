@@ -19,7 +19,7 @@ was executed against the running system; commands to reproduce are in
 
 | ✔ | Criterion | Evidence |
 | --- | --- | --- |
-| ✔ | POST /api/tasks → 201; title required & ≤100; priority enum; optional due_date YYYY-MM-DD; status defaults todo | `handlers.CreateTask`, `models.ValidateForCreate`; suite: "create minimal (defaults)" through "malformed JSON" — 201s and 400s all green |
+| ✔ | POST /api/tasks → 201; title required & ≤100; priority enum; due_date required YYYY-MM-DD; status defaults todo | `handlers.CreateTask`, `models.ValidateForCreate`; suite: "create minimal (defaults)" through "malformed JSON" plus the due_date-required 400s — 201s and 400s all green |
 | ✔ | GET /api/tasks?status=&priority=&q= → 200; newest first; server-side filtering; case-insensitive title search | `store.ListTasks` (SQL WHERE/ORDER/ILIKE); suite: filters, `q=GROCERIES` case-insensitive, ZZPROBE newest-first probe |
 | ✔ | 400 on invalid filter values | Suite: "invalid status filter", "invalid priority filter" |
 | ✔ | GET /api/tasks/{id} → 200 / 400 invalid / 404 missing | `parseID`, `store.ErrNotFound`; suite: five ID-path assertions |
@@ -53,7 +53,7 @@ was executed against the running system; commands to reproduce are in
 | ✔ | frontend/Dockerfile multi-stage + Nginx /api reverse proxy | node:22-alpine build → nginx:1.27-alpine + `nginx.conf` |
 | ✔ | docker-compose.yml: db (postgres:16-alpine, healthcheck), backend, frontend on 3000 | `docker-compose.yml`; live: `docker compose ps` shows all three, db `(healthy)`, port `3000:80` |
 | ✔ | README with HTTP status documentation + <10-min quickstart | `README.md` — quickstart, per-endpoint status tables (now incl. 500) |
-| ✔ | `docker compose up --build -d` tested; endpoints verified with curl; test data cleaned | Suite run on the rebuilt stack 2026-12-06: **56/56 pass**, "no test data left behind" (stats before == after) |
+| ✔ | `docker compose up --build -d` tested; endpoints verified with curl; test data cleaned | Suite run on the rebuilt stack (latest: 2026-12-08): **64/64 pass**, "no test data left behind" (stats before == after) |
 
 ## Constraints & quality
 
@@ -69,6 +69,6 @@ was executed against the running system; commands to reproduce are in
 
 ```bash
 docker compose up --build -d && docker compose ps   # stack healthy
-bash backend/scripts/api_tests.sh                    # expect: 56 passed, 0 failed
+bash backend/scripts/api_tests.sh                    # expect: 64 passed, 0 failed
 curl -s http://localhost:3000/api/stats              # {"total":0,...} — no residue
 ```
